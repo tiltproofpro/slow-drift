@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slow Drift</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slow Drift">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#5fb0be">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face { font-family: Title; src: url(title-115ac5b80f.woff2) format("woff2"); }
+@font-face { font-family: Rubik; src: url(text-54ad302324.woff2) format("woff2"); }
+:root { --ink: #18323a; --paper: #fff8ea; --go: #d9762f; --sky: #5fb0be; --deep: #1f6b6c;
+  --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--deep); position: fixed; inset: 0;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%;
+  font: 16px/1.4 Rubik, system-ui, sans-serif; color: var(--ink); }
+#room { position: fixed; inset: 0; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+.sheet { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center;
+  padding: calc(var(--t) + 14px) calc(var(--r) + 20px) calc(var(--b) + 14px) calc(var(--l) + 20px); }
+[hidden] { display: none !important; }
+#start { background: linear-gradient(var(--sky) 0 55%, var(--deep) 55%); transition: opacity .7s; }
+.side { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#home { max-width: 330px; }
+@media (orientation: landscape) { #start { flex-direction: row; gap: 5vw; } }
+#start.gone { opacity: 0; pointer-events: none; }
+#start img { width: min(24vh, 120px); height: auto; border-radius: 22%; }
+h1 { font: 400 clamp(34px, 11vh, 64px)/1 Title, Rubik, sans-serif; margin: 0; color: var(--paper); }
+#start p { margin: 0; color: var(--paper); min-height: 1.4em; }
+.bar { width: min(60vw, 340px); height: 14px; border-radius: 7px; background: rgba(255, 248, 234, .3); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 7px; background: var(--paper); }
+button { font: 600 18px/1.2 Rubik, system-ui, sans-serif; color: #fff; background: var(--go); border: 0; border-radius: 16px; padding: 14px 26px; min-height: 48px; touch-action: manipulation; }
+button.pale { color: var(--paper) !important; background: rgba(255, 248, 234, .16) !important; font-size: 15px; padding: 10px 18px; }
+button.plain { background: rgba(24, 50, 58, .12); color: var(--ink); }
+.card { background: var(--paper); border-radius: 18px; padding: 14px 18px; max-width: 460px; }
+.card p, #start .card p { margin: 0 0 10px; color: var(--ink); }
+.card p:last-child { margin-bottom: 0; }
+#wait { background: rgba(24, 50, 58, .55); }
+#wait .bar { background: rgba(24, 50, 58, .15); margin: 6px auto 4px; }
+#wait .bar i { background: var(--go); }
+#wait .row { display: flex; gap: 10px; justify-content: center; }
+#turn { background: var(--deep); color: var(--paper); z-index: 9; }
+#turn svg { width: 74px; height: 74px; }
+</style>
+</head>
+<body>
+<div id="room"><canvas id="canvas" tabindex="0">Slow Drift needs a newer browser.</canvas></div>
+<div id="start" class="sheet">
+  <div class="side">
+  <img src="icons/icon-192.png" alt="" draggable="false">
+  <h1>Slow Drift</h1>
+  <p id="say">Getting ready</p>
+  <div class="bar" id="bar" role="progressbar" aria-label="Loading"><i></i></div>
+  <button id="go" hidden>Tap to start</button>
+  <button class="plain pale" id="all" hidden></button>
+  </div>
+  <div id="home" class="card" hidden>
+    <p><b>Keep it on your Home Screen.</b> Tap Share, then Add to Home Screen. It opens full screen and works without signal.</p><p>Do this before you play. Fish caught in Safari stay in Safari.</p>
+    <button class="plain" id="nohome">Not now</button>
+  </div>
+</div>
+<div id="wait" class="sheet" hidden><div class="card"><p id="wsay">Getting the river</p><div class="bar" id="wbar"><i></i></div><div class="row" id="wrow" hidden><button id="again">Try again</button><button class="plain" id="stay">Stay here</button></div></div></div>
+<div id="turn" class="sheet" hidden>
+  <svg viewBox="0 0 74 74" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="6" width="26" height="46" rx="5"/><rect x="22" y="42" width="46" height="26" rx="5" fill="#1f6b6c"/><path d="M46 14c10 1 16 7 17 17m-7-6 7 7 6-7"/></svg>
+  <p>Turn your phone sideways to fish.</p>
+</div>
+<script>window.BUILD = {"base":"engine-4ba9bf2c2d/slowdrift","engine":"engine-4ba9bf2c2d/slowdrift.js","wasm":[{"url":"engine-4ba9bf2c2d/engine-55c5ef4e00.gz.bin","size":9402730}],"pck":[{"url":"game-2e8fb3f0c5.bin","size":34296624}],"rivers":{"hiwassee_fall":[{"url":"rivers/hiwassee_fall-21dc762b62.bin","size":3834938}],"hiwassee_snow":[{"url":"rivers/hiwassee_snow-ddfd5c4f5f.bin","size":3281219}],"hiwassee_spring":[{"url":"rivers/hiwassee_spring-e0698b2694.bin","size":3797978}],"hiwassee_summer":[{"url":"rivers/hiwassee_summer-c5e29faf24.bin","size":3788924}],"hiwassee_winter":[{"url":"rivers/hiwassee_winter-2827194d77.bin","size":3727594}],"nantahala_fall":[{"url":"rivers/nantahala_fall-8134e44d30.bin","size":2678477}],"nantahala_snow":[{"url":"rivers/nantahala_snow-07e5bbcf85.bin","size":2406740}],"nantahala_spring":[{"url":"rivers/nantahala_spring-ff273cb1d7.bin","size":2626609}],"nantahala_summer":[{"url":"rivers/nantahala_summer-48edface62.bin","size":2621552}],"nantahala_winter":[{"url":"rivers/nantahala_winter-835853d45c.bin","size":2573711}],"shop_fall":[{"url":"rivers/shop_fall-1f5c320887.bin","size":2943293}],"shop_snow":[{"url":"rivers/shop_snow-28f2348911.bin","size":2470996}],"shop_spring":[{"url":"rivers/shop_spring-b289e41f24.bin","size":2891145}],"shop_summer":[{"url":"rivers/shop_summer-33fb92fdba.bin","size":2887556}],"shop_winter":[{"url":"rivers/shop_winter-9c4ac67926.bin","size":2857735}],"smiths_fall":[{"url":"rivers/smiths_fall-76d8b2b2e3.bin","size":3282750}],"smiths_snow":[{"url":"rivers/smiths_snow-2e9ccd88b3.bin","size":2775035}],"smiths_spring":[{"url":"rivers/smiths_spring-85385e4e35.bin","size":3241966}],"smiths_summer":[{"url":"rivers/smiths_summer-911f47f30c.bin","size":3238025}],"smiths_winter":[{"url":"rivers/smiths_winter-7ced1ff3ee.bin","size":3192625}],"soho_fall":[{"url":"rivers/soho_fall-63fa0b77d5.bin","size":3480580}],"soho_snow":[{"url":"rivers/soho_snow-00813d9fcf.bin","size":3331981}],"soho_spring":[{"url":"rivers/soho_spring-83a587326c.bin","size":3428538}],"soho_summer":[{"url":"rivers/soho_summer-96c676bee6.bin","size":3424805}],"soho_winter":[{"url":"rivers/soho_winter-b9fcf95539.bin","size":3409150}],"tellico_fall":[{"url":"rivers/tellico_fall-b01f55be46.bin","size":2611305}],"tellico_snow":[{"url":"rivers/tellico_snow-3debc437a9.bin","size":2391734}],"tellico_spring":[{"url":"rivers/tellico_spring-4937bf6f3c.bin","size":2561888}],"tellico_summer":[{"url":"rivers/tellico_summer-f01b331169.bin","size":2558312}],"tellico_winter":[{"url":"rivers/tellico_winter-b3bba9dc4f.bin","size":2525886}]},"first":"tellico_summer","small":["engine-4ba9bf2c2d/slowdrift.js","engine-4ba9bf2c2d/slowdrift.audio.worklet.js","engine-4ba9bf2c2d/slowdrift.audio.position.worklet.js","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","manifest.webmanifest","title-115ac5b80f.woff2","text-54ad302324.woff2","shell-9b746238eb.js"],"id":"355afbb11f"};</script>
+<script src="shell-9b746238eb.js"></script>
+</body>
+</html>
